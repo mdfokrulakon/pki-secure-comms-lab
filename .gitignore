@@ -1,0 +1,32 @@
+
+# Private keys and cryptographic materials
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+
+# Generated PKI and sensitive evidence
+**/pki/
+**/evidence/
+
+# Environment variables and credentials
+**/.env
+**/.env.*
+**/credentials.json
+**/secrets.json
+
+# Python
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+
+# IDE and operating system files
+**/.idea/
+**/.vscode/
+**/.DS_Store
+**/Thumbs.db
+dhrubotara-pki-lab-linux/reports/
+dhrubotara-pki-lab-linux/SUBMISSION-NOTE.txt

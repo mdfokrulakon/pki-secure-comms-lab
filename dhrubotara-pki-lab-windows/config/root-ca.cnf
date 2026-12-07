@@ -1,0 +1,53 @@
+# Offline root CA. Used ONLY to sign the issuing CA and the root CRL.
+[ ca ]
+default_ca = CA_default
+
+[ CA_default ]
+dir               = $ENV::ROOT_DIR
+database          = $dir/index.txt
+serial            = $dir/serial
+crlnumber         = $dir/crlnumber
+new_certs_dir     = $dir/newcerts
+certificate       = $dir/certs/root.crt
+private_key       = $dir/private/root.key
+default_md        = sha384
+default_days      = 1825
+default_crl_days  = 365
+policy            = policy_any
+unique_subject    = no
+copy_extensions   = none
+x509_extensions   = v3_issuing_ca
+email_in_dn       = no
+preserve          = no
+
+[ policy_any ]
+countryName            = optional
+organizationName       = optional
+organizationalUnitName = optional
+commonName             = supplied
+
+[ req ]
+distinguished_name = req_dn
+prompt             = no
+string_mask        = utf8only
+
+[ req_dn ]
+C  = BD
+O  = Dhrubotara Diagnostics Ltd (Lab)
+CN = Dhrubotara Lab Root CA
+
+[ v3_root_ca ]
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+basicConstraints       = critical, CA:true
+keyUsage               = critical, keyCertSign, cRLSign
+
+# Issuing CA is restricted to the lab domain: even if the issuing key leaks,
+# certificates for other names (e.g. a real bank) will not validate.
+[ v3_issuing_ca ]
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+basicConstraints       = critical, CA:true, pathlen:0
+keyUsage               = critical, keyCertSign, cRLSign
+nameConstraints        = critical, permitted;DNS:dhrubotara.test, permitted;DNS:.dhrubotara.test
+crlDistributionPoints  = URI:http://crl.dhrubotara.test/root.crl

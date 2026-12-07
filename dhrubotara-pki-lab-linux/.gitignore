@@ -1,0 +1,9 @@
+# NEVER commit keys, passphrases or generated PKI state
+pki/
+run/
+logs/
+evidence/
+*.key
+*.pem
+*.p12
+*.pfx

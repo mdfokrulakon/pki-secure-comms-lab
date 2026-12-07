@@ -1,0 +1,65 @@
+# Online issuing CA. Issues three profiles: server, client (branch), signing (reports).
+[ ca ]
+default_ca = CA_default
+
+[ CA_default ]
+dir               = $ENV::ISSUING_DIR
+database          = $dir/index.txt
+serial            = $dir/serial
+crlnumber         = $dir/crlnumber
+new_certs_dir     = $dir/newcerts
+certificate       = $dir/certs/issuing.crt
+private_key       = $dir/private/issuing.key
+default_md        = sha256
+default_days      = 90
+default_crl_days  = 7
+policy            = policy_any
+unique_subject    = no
+copy_extensions   = none
+email_in_dn       = no
+preserve          = no
+
+[ policy_any ]
+countryName            = optional
+organizationName       = optional
+organizationalUnitName = optional
+commonName             = supplied
+
+[ req ]
+distinguished_name = req_dn
+prompt             = no
+string_mask        = utf8only
+
+[ req_dn ]
+C  = BD
+O  = Dhrubotara Diagnostics Ltd (Lab)
+CN = Dhrubotara Lab Issuing CA
+
+# ---- Profile 1: TLS server (portal, upload API) ----
+[ server_cert ]
+basicConstraints       = critical, CA:false
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = serverAuth
+subjectAltName         = $ENV::SAN
+crlDistributionPoints  = URI:http://crl.dhrubotara.test/issuing.crl
+
+# ---- Profile 2: branch client (mutual TLS) ----
+[ client_cert ]
+basicConstraints       = critical, CA:false
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = clientAuth
+crlDistributionPoints  = URI:http://crl.dhrubotara.test/issuing.crl
+
+# ---- Profile 3: report signing (pathologist / organisation) ----
+# nonRepudiation (contentCommitment) + documentSigning EKU; NOT usable for TLS.
+[ signing_cert ]
+basicConstraints       = critical, CA:false
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+keyUsage               = critical, digitalSignature, nonRepudiation
+extendedKeyUsage       = 1.3.6.1.5.5.7.3.36
+crlDistributionPoints  = URI:http://crl.dhrubotara.test/issuing.crl

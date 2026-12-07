@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dhrubotara PKI Lab Console</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#18202e;--mu:#64708a;--ac:#2f5bea;--ok:#12a150;--bad:#d92d3a;--wn:#d98a00;--bd:#e2e6f0}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--tx:#e8ecf6;--mu:#93a0bd;--ac:#6c8cff;--bd:#27314a}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 28px;background:linear-gradient(120deg,#1b2a5c,#2f5bea);color:#fff;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}header small{opacity:.8}.pills span{margin-left:8px;padding:3px 10px;border-radius:99px;background:#ffffff26;font-size:12px}
+.pills .on{background:#12a150}.pills .off{background:#d92d3a}
+nav{display:flex;gap:6px;padding:12px 28px;flex-wrap:wrap}nav button{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:9px;cursor:pointer}
+nav button.act{background:var(--ac);color:#fff;border-color:var(--ac)}main{padding:0 28px 40px;max-width:1100px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin:12px 0}h2{margin:0 0 10px;font-size:17px}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}input,select{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}button.go{margin-top:12px;background:var(--ac);color:#fff;border:0;padding:9px 16px;border-radius:9px;cursor:pointer}button.go.red{background:var(--bad)}
+pre{background:#0b1020;color:#cfe3ff;padding:12px;border-radius:10px;overflow:auto;max-height:280px;font-size:12px;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left}
+.b{padding:2px 8px;border-radius:99px;font-size:12px;color:#fff}.valid,.PASS{background:var(--ok)}.revoked,.FAIL{background:var(--bad)}.expired,.SKIP{background:var(--wn)}
+.hint{color:var(--mu);font-size:13px}.tab{display:none}.tab.show{display:block}
+</style>
+<header><div><h1>Dhrubotara Diagnostics - PKI Lab Console</h1><small>CSE487 Track 2 - lab replica, synthetic data, .test names only</small></div>
+<div class="pills" id="pills"></div></header>
+<nav id="nav"></nav>
+<main>
+<section class="tab show" id="t0"><div class="card"><h2>1. Setup</h2>
+<p class="hint">Enter the ISSUING CA passphrase (kept in memory only), then start nginx and the upload API.</p>
+<div class="row"><div><label>Issuing CA passphrase</label><input id="pw" type="password"></div></div>
+<button class="go" onclick="unlock()">Unlock</button> <button class="go" onclick="post('start',{},'o0')">Start services</button><pre id="o0">ready</pre></div>
+<div class="card"><h2>Certificates (CA database)</h2><table id="ct"></table></div></section>
+
+<section class="tab" id="t1"><div class="card"><h2>2. Issue a certificate (dual control)</h2>
+<p class="hint">Policy enforced: ticket channel only, two different people, naming rules. Try channel = voice to see the AI-impersonation control refuse it.</p>
+<div class="row"><div><label>Profile</label><select id="ip"><option>client</option><option>server</option><option>signing</option></select></div>
+<div><label>Common name</label><input id="icn" value="branch-gulshan-pc01.dhrubotara.test"></div>
+<div><label>Requester</label><input id="irq" value="it-officer-1"></div><div><label>Approver</label><input id="iap" value="it-officer-2"></div>
+<div><label>Channel</label><select id="ich"><option>ticket</option><option>voice</option><option>email</option><option>chat</option></select></div></div>
+<button class="go" onclick="post('issue',{profile:v('ip'),cn:v('icn'),requester:v('irq'),approver:v('iap'),channel:v('ich')},'o1')">Issue</button></div>
+<div class="card"><h2>Revoke</h2><div class="row"><div><label>Common name</label><input id="rcn" value="branch-gulshan-pc01.dhrubotara.test"></div>
+<div><label>Requester</label><input id="rrq" value="it-officer-1"></div><div><label>Approver</label><input id="rap" value="it-officer-2"></div></div>
+<button class="go red" onclick="post('revoke',{cn:v('rcn'),requester:v('rrq'),approver:v('rap')},'o1')">Revoke + publish CRL</button><pre id="o1">-</pre></div></section>
+
+<section class="tab" id="t2"><div class="card"><h2>3. Branch upload (mutual TLS)</h2>
+<p class="hint">Pick a branch device certificate. Valid = 201 stored. Revoked or expired = refused, nothing stored.</p>
+<label>Branch device</label><select id="ucn"></select><button class="go" onclick="post('upload',{cn:v('ucn')},'o2')">Upload as this device</button><pre id="o2">-</pre>
+<h2 style="margin-top:14px">Expiry monitor</h2><button class="go" onclick="post('monitor',{},'o2b')">Run expiry check</button><pre id="o2b">-</pre></div></section>
+
+<section class="tab" id="t3"><div class="card"><h2>4. Signed reports</h2>
+<div class="row"><div><label>Patient ID (synthetic)</label><input id="pid" value="P-2001"></div><div><label>Result text</label><input id="prs" value="REACTIVE"></div>
+<div><label>Signer</label><input id="psg" value="pathologist-01"></div></div>
+<button class="go" onclick="post('sign',{patient:v('pid'),result:v('prs'),signer:v('psg')},'o3')">Create + sign</button>
+<button class="go" onclick="post('verify',{patient:v('pid')},'o3')">Verify genuine</button>
+<button class="go red" onclick="tamper()">Tamper, then verify</button><pre id="o3">-</pre></div></section>
+
+<section class="tab" id="t4"><div class="card"><h2>5. Validation suite (32 tests)</h2>
+<button class="go" onclick="runTests()">Run all tests (about 1 minute)</button> <button class="go" onclick="results()">Reload results</button>
+<pre id="o4">-</pre><table id="rt"></table></div></section>
+
+<section class="tab" id="t5"><div class="card"><h2>6. Logs (evidence)</h2><button class="go" onclick="logs()">Refresh</button><div id="lg"></div></div></section>
+</main>
+<script>
+const v=i=>document.getElementById(i).value, $=i=>document.getElementById(i);
+const tabs=["Setup","Issue / Revoke","Upload","Reports","Tests","Logs"];
+$("nav").innerHTML=tabs.map((t,i)=>`<button class="${i?'':'act'}" onclick="show(${i})">${t}</button>`).join("");
+function show(n){document.querySelectorAll(".tab").forEach((e,i)=>e.classList.toggle("show",i==n));document.querySelectorAll("nav button").forEach((e,i)=>e.classList.toggle("act",i==n));if(n==4)results();if(n==5)logs();}
+async function post(p,d,o){const el=$(o);el.textContent="working...";const r=await (await fetch("/api/"+p,{method:"POST",body:JSON.stringify(d)})).json();el.textContent=(r.rc===0?"OK\n":"EXIT "+r.rc+"\n")+(r.out||"");status();return r}
+async function unlock(){await post("unlock",{pass:v("pw")},"o0");$("o0").textContent="unlocked (memory only)"}
+async function tamper(){await post("tamper",{patient:v("pid"),result:v("prs")},"o3");const r=await (await fetch("/api/verify",{method:"POST",body:JSON.stringify({patient:v("pid"),kind:"tampered"})})).json();$("o3").textContent+="\n--- verify tampered copy ---\n"+r.out}
+async function status(){const s=await (await fetch("/api/status")).json();
+$("pills").innerHTML=`<span class="${s.ca?'on':'off'}">CA ${s.ca?'ready':'missing'}</span><span class="${s.unlocked?'on':'off'}">${s.unlocked?'unlocked':'locked'}</span><span class="${s.nginx?'on':'off'}">nginx</span><span class="${s.api?'on':'off'}">upload API</span>`;
+$("ct").innerHTML="<tr><th>Name</th><th>Serial</th><th>Expires</th><th>Status</th></tr>"+s.certs.map(c=>`<tr><td>${c.cn}</td><td>${c.serial}</td><td>${c.expires}</td><td><span class="b ${c.status}">${c.status}</span></td></tr>`).join("");
+$("ucn").innerHTML=s.certs.filter(c=>c.cn.startsWith("branch-")).map(c=>`<option>${c.cn}</option>`).join("")}
+async function runTests(){$("o4").textContent="running 32 tests...";const r=await (await fetch("/api/tests",{method:"POST",body:"{}"})).json();$("o4").textContent=r.out;results()}
+async function results(){const r=await (await fetch("/api/results")).json();$("rt").innerHTML="<tr><th>ID</th><th>Req</th><th>Description</th><th>Result</th><th>Evidence</th></tr>"+r.rows.map(x=>`<tr><td>${x.id}</td><td>${x.requirement}</td><td>${x.description}</td><td><span class="b ${x.result}">${x.result}</span></td><td>${x.evidence_file}</td></tr>`).join("")}
+async function logs(){const r=await (await fetch("/api/logs")).json();$("lg").innerHTML=Object.entries(r).map(([k,t])=>`<h2 style="margin-top:12px">${k} log</h2><pre>${t.replace(/</g,"&lt;")}</pre>`).join("")}
+status();setInterval(status,8000);
+</script></html>
