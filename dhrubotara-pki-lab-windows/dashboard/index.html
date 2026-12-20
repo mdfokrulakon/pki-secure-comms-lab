@@ -22,9 +22,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;b
 <nav id="nav"></nav>
 <main>
 <section class="tab show" id="t0"><div class="card"><h2>1. Setup</h2>
-<p class="hint">Enter the ISSUING CA passphrase (kept in memory only), then start nginx and the upload API.</p>
-<div class="row"><div><label>Issuing CA passphrase</label><input id="pw" type="password"></div></div>
-<button class="go" onclick="unlock()">Unlock</button> <button class="go" onclick="post('start',{},'o0')">Start services</button><pre id="o0">ready</pre></div>
+<p class="hint">The CA passphrase was entered in the terminal at start-up and never travels through the browser. Start the lab services here.</p>
+<button class="go" onclick="post('start',{},'o0')">Start services</button><pre id="o0">ready</pre></div>
 <div class="card"><h2>Certificates (CA database)</h2><table id="ct"></table></div></section>
 
 <section class="tab" id="t1"><div class="card"><h2>2. Issue a certificate (dual control)</h2>
@@ -61,14 +60,14 @@ const v=i=>document.getElementById(i).value, $=i=>document.getElementById(i);
 const tabs=["Setup","Issue / Revoke","Upload","Reports","Tests","Logs"];
 $("nav").innerHTML=tabs.map((t,i)=>`<button class="${i?'':'act'}" onclick="show(${i})">${t}</button>`).join("");
 function show(n){document.querySelectorAll(".tab").forEach((e,i)=>e.classList.toggle("show",i==n));document.querySelectorAll("nav button").forEach((e,i)=>e.classList.toggle("act",i==n));if(n==4)results();if(n==5)logs();}
-async function post(p,d,o){const el=$(o);el.textContent="working...";const r=await (await fetch("/api/"+p,{method:"POST",body:JSON.stringify(d)})).json();el.textContent=(r.rc===0?"OK\n":"EXIT "+r.rc+"\n")+(r.out||"");status();return r}
+async function post(p,d,o){const el=$(o);el.textContent="working...";const r=await (await fetch("/api/"+p,{method:"POST",headers:{"X-Lab":"1"},body:JSON.stringify(d)})).json();el.textContent=(r.rc===0?"OK\n":"EXIT "+r.rc+"\n")+(r.out||"");status();return r}
 async function unlock(){await post("unlock",{pass:v("pw")},"o0");$("o0").textContent="unlocked (memory only)"}
-async function tamper(){await post("tamper",{patient:v("pid"),result:v("prs")},"o3");const r=await (await fetch("/api/verify",{method:"POST",body:JSON.stringify({patient:v("pid"),kind:"tampered"})})).json();$("o3").textContent+="\n--- verify tampered copy ---\n"+r.out}
+async function tamper(){await post("tamper",{patient:v("pid"),result:v("prs")},"o3");const r=await (await fetch("/api/verify",{method:"POST",headers:{"X-Lab":"1"},body:JSON.stringify({patient:v("pid"),kind:"tampered"})})).json();$("o3").textContent+="\n--- verify tampered copy ---\n"+r.out}
 async function status(){const s=await (await fetch("/api/status")).json();
 $("pills").innerHTML=`<span class="${s.ca?'on':'off'}">CA ${s.ca?'ready':'missing'}</span><span class="${s.unlocked?'on':'off'}">${s.unlocked?'unlocked':'locked'}</span><span class="${s.nginx?'on':'off'}">nginx</span><span class="${s.api?'on':'off'}">upload API</span>`;
 $("ct").innerHTML="<tr><th>Name</th><th>Serial</th><th>Expires</th><th>Status</th></tr>"+s.certs.map(c=>`<tr><td>${c.cn}</td><td>${c.serial}</td><td>${c.expires}</td><td><span class="b ${c.status}">${c.status}</span></td></tr>`).join("");
 $("ucn").innerHTML=s.certs.filter(c=>c.cn.startsWith("branch-")).map(c=>`<option>${c.cn}</option>`).join("")}
-async function runTests(){$("o4").textContent="running 32 tests...";const r=await (await fetch("/api/tests",{method:"POST",body:"{}"})).json();$("o4").textContent=r.out;results()}
+async function runTests(){$("o4").textContent="running 32 tests...";const r=await (await fetch("/api/tests",{method:"POST",headers:{"X-Lab":"1"},body:"{}"})).json();$("o4").textContent=r.out;results()}
 async function results(){const r=await (await fetch("/api/results")).json();$("rt").innerHTML="<tr><th>ID</th><th>Req</th><th>Description</th><th>Result</th><th>Evidence</th></tr>"+r.rows.map(x=>`<tr><td>${x.id}</td><td>${x.requirement}</td><td>${x.description}</td><td><span class="b ${x.result}">${x.result}</span></td><td>${x.evidence_file}</td></tr>`).join("")}
 async function logs(){const r=await (await fetch("/api/logs")).json();$("lg").innerHTML=Object.entries(r).map(([k,t])=>`<h2 style="margin-top:12px">${k} log</h2><pre>${t.replace(/</g,"&lt;")}</pre>`).join("")}
 status();setInterval(status,8000);
